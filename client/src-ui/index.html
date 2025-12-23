@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NNU InterConnector</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="config.js"></script>
+</head>
+<body>
+    <div id="app">
+        <!-- 顶部状态栏 -->
+        <header class="header">
+            <div class="header-left">
+                <div class="info-badge ip-badge" id="ip-display">
+                    <span class="label">IP</span>
+                    <span class="value" id="my-ip">检测中...</span>
+                </div>
+                <div class="info-badge id-badge" id="id-display">
+                    <span class="label">ID</span>
+                    <span class="value" id="my-id">------</span>
+                </div>
+            </div>
+            <div class="header-right">
+                <button class="btn btn-primary" id="btn-connect">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 5v14M5 12h14"/>
+                    </svg>
+                    发起互联
+                </button>
+                <div class="mode-toggle" id="mode-toggle">
+                    <button class="mode-btn active" data-mode="manual" title="手动确认">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"/>
+                            <path d="M12 6v6l4 2"/>
+                        </svg>
+                    </button>
+                    <button class="mode-btn" data-mode="auto_accept" title="自动同意">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M20 6L9 17l-5-5"/>
+                        </svg>
+                    </button>
+                    <button class="mode-btn" data-mode="auto_reject" title="自动拒绝">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M18 6L6 18M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- 主内容区 -->
+        <main class="main-content">
+            <div class="section-header">
+                <h2>已建立的连接</h2>
+                <span class="connection-count" id="connection-count">0</span>
+            </div>
+
+            <!-- 连接列表表头 -->
+            <div class="table-header">
+                <div class="col col-id">ID</div>
+                <div class="col col-ip">IP</div>
+                <div class="col col-status">状态</div>
+                <div class="col col-time">时间</div>
+                <div class="col col-action">操作</div>
+            </div>
+
+            <!-- 连接列表 -->
+            <div class="connection-list" id="connection-list">
+                <!-- 空状态 -->
+                <div class="empty-state" id="empty-state">
+                    <svg class="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <circle cx="12" cy="12" r="10"/>
+                        <path d="M8 12h8M12 8v8"/>
+                    </svg>
+                    <p>暂无连接</p>
+                    <span>点击"发起互联"与其他设备建立连接</span>
+                </div>
+            </div>
+        </main>
+
+        <!-- 连接请求对话框 -->
+        <div class="modal" id="request-modal">
+            <div class="modal-backdrop"></div>
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>连接请求</h3>
+                    <span class="modal-timer" id="request-timer">30s</span>
+                </div>
+                <div class="modal-body">
+                    <p>来自 <strong id="requester-id">------</strong> 的连接请求</p>
+                    <p class="ip-hint">IP: <span id="requester-ip">0.0.0.0</span></p>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" id="btn-reject">拒绝</button>
+                    <button class="btn btn-success" id="btn-accept">接受</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 发起连接对话框 -->
+        <div class="modal" id="connect-modal">
+            <div class="modal-backdrop"></div>
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>发起互联</h3>
+                    <button class="modal-close" id="close-connect-modal">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M18 6L6 18M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <label for="target-id-input">输入对方 ID</label>
+                    <input type="text" 
+                           id="target-id-input" 
+                           class="input-field" 
+                           placeholder="6 位数字 ID"
+                           maxlength="6"
+                           pattern="[0-9]*"
+                           inputmode="numeric">
+                    <p class="input-hint" id="input-hint"></p>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" id="btn-cancel-connect">取消</button>
+                    <button class="btn btn-primary" id="btn-start-connect">开始连接</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 连接进度对话框 -->
+        <div class="modal" id="progress-modal">
+            <div class="modal-backdrop"></div>
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>正在连接</h3>
+                </div>
+                <div class="modal-body">
+                    <p>正在连接到 <strong id="target-id-display">------</strong></p>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progress-fill"></div>
+                    </div>
+                    <p class="progress-text" id="progress-text">发送请求中...</p>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" id="btn-cancel-progress">取消</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Toast 通知 -->
+        <div class="toast-container" id="toast-container"></div>
+    </div>
+
+    <script src="main.js"></script>
+</body>
+</html>
+

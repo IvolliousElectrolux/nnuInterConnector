@@ -1,0 +1,9 @@
+{
+  "ip_address": "0.0.0.0",
+  "port": 8080,
+  "heartbeat_timeout_minutes": 2,
+  "connection_timeout_seconds": 30,
+  "cooldown_minutes": 1,
+  "permanent_reject_threshold": 3
+}
+
